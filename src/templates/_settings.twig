@@ -1,0 +1,40 @@
+{% import '_includes/forms' as forms %}
+{% import '_pk/macros' as pk %}
+{{ pk.assets() }}
+
+{% set fromFile = 'Set in {file} for this environment, so what’s saved here doesn’t apply.'|t('p-criticalcss', { file: configFile }) %}
+
+{{ pk.advancedSwitch('p-criticalcss', 'Advanced'|t('p-criticalcss'), { header: true }) }}
+
+{{ forms.lightswitchField({
+    label: 'Critical CSS'|t('p-criticalcss'),
+    instructions: 'Puts each page’s critical CSS in its head, and loads the full stylesheet without holding the page up. Off, pages load their stylesheets the usual way, which helps when checking styles.'|t('p-criticalcss'),
+    name: 'criticalCss',
+    on: settings.criticalCss,
+    warning: 'criticalCss' in overrides ? fromFile : null,
+}) }}
+
+<div data-pk-advanced>
+    {{ forms.autosuggestField({
+        label: 'Where CSS files are'|t('p-criticalcss'),
+        instructions: 'The start of each file name in `{% criticalcss %}` and `{% deferredcss %}`; `.css` is added.'|t('p-criticalcss'),
+        name: 'criticalPrefix',
+        value: settings.criticalPrefix,
+        suggestAliases: true,
+        placeholder: '@webroot/',
+        errors: settings.getErrors('criticalPrefix'),
+        warning: 'criticalPrefix' in overrides ? fromFile : null,
+    }) }}
+
+    {{ forms.autosuggestField({
+        label: 'Where full stylesheets load from'|t('p-criticalcss'),
+        instructions: 'The start of each `{% deferredcss %}` address, such as a CDN.'|t('p-criticalcss'),
+        name: 'deferredBaseUrl',
+        value: settings.deferredBaseUrl,
+        suggestAliases: true,
+        suggestEnvVars: true,
+        placeholder: '@web/',
+        errors: settings.getErrors('deferredBaseUrl'),
+        warning: 'deferredBaseUrl' in overrides ? fromFile : null,
+    }) }}
+</div>
