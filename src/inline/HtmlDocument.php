@@ -6,16 +6,17 @@ namespace parallelogram\criticalcss\inline;
 
 use DOMDocument;
 use DOMDocumentType;
-use DOMProcessingInstruction;
 
 use function libxml_clear_errors;
 use function libxml_use_internal_errors;
+use function mb_encode_numericentity;
 
 use const LIBXML_HTML_NODEFDTD;
 
 /**
  * Loads and saves an HTML document with PHP's own parser: read and written
- * as UTF-8, without a doctype the HTML didn't have, and without libxml's
+ * as UTF-8 (characters outside ASCII go in as entities, which every libxml
+ * version reads the same way, and come out as they were), without a doctype the HTML didn't have, and without libxml's
  * complaints about HTML5 elements reaching the error log.
  *
  * @internal
@@ -26,18 +27,13 @@ final class HtmlDocument
     {
         $document = new DOMDocument();
         $previous = libxml_use_internal_errors(use_errors: true);
-        $document->loadHTML("<?xml encoding=\"UTF-8\">{$html}", LIBXML_HTML_NODEFDTD);
+        $document->loadHTML(
+            mb_encode_numericentity($html, [0x80, 0x10_FFFF, 0, 0x1F_FFFF], encoding: 'UTF-8'),
+            LIBXML_HTML_NODEFDTD,
+        );
         $document->encoding = 'UTF-8';
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
-
-        foreach ([...$document->childNodes] as $node) {
-            if (! $node instanceof DOMProcessingInstruction) {
-                continue;
-            }
-
-            $document->removeChild($node);
-        }
 
         return $document;
     }

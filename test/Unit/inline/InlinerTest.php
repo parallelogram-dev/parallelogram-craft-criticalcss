@@ -196,7 +196,10 @@ final class InlinerTest extends TestCase
     #[Test]
     public function readsTextAsUtf8(): void
     {
-        static::assertStringContainsString('Café ✓', (new Inliner())->inline('<p>Café ✓</p>'));
+        static::assertSame(
+            "<!DOCTYPE html>\n<html><body><p>Café ✓ 😀</p></body></html>\n",
+            (new Inliner())->inline('<!DOCTYPE html><p>Café ✓ 😀</p>'),
+        );
     }
 
     #[Test]
