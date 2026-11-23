@@ -6,6 +6,7 @@ namespace parallelogram\criticalcss;
 
 use Craft;
 use craft\base\Plugin as BasePlugin;
+use craft\services\Plugins;
 use craft\web\View;
 use Override;
 use parallelogram\craftkit\craft\cp\CpUi;
@@ -59,19 +60,7 @@ final class Plugin extends BasePlugin
         parent::init();
 
         CpUi::register($this);
-
-        if (Craft::$app->getPlugins()->isPluginEnabled(self::STYLE_INLINER)) {
-            Craft::warning(
-                'Style Inliner is enabled, so Parallelogram Critical CSS leaves its tags to it. Uninstall Style Inliner to switch.',
-                'p-criticalcss',
-            );
-
-            return;
-        }
-
-        self::view()->registerTwigExtension(new CriticalCssExtension($this->pageCss(...)));
-        CraftVariables::add('criticalCss', fn(): CriticalCssVariable => new CriticalCssVariable($this->pageCss(...)));
-        CraftVariables::add('styleinliner', fn(): CriticalCssVariable => new CriticalCssVariable($this->pageCss(...)));
+        $this->registerTags(Craft::$app->getPlugins());
     }
 
     /**
@@ -80,6 +69,31 @@ final class Plugin extends BasePlugin
     public function pageCss(): PageCss
     {
         return $this->page ??= Services::pageCss($this->getSettings());
+    }
+
+    /**
+     * Adds the tags and `craft.criticalCss`, unless Style Inliner is still
+     * enabled: it registers the same tags, and Twig refuses a tag twice, so
+     * they're left to it until it's uninstalled.
+     *
+     * @return bool Whether the tags were added.
+     */
+    public function registerTags(Plugins $plugins): bool
+    {
+        if ($plugins->isPluginEnabled(self::STYLE_INLINER)) {
+            Craft::warning(
+                'Style Inliner is enabled, so Parallelogram Critical CSS leaves its tags to it. Uninstall Style Inliner to switch.',
+                'p-criticalcss',
+            );
+
+            return false;
+        }
+
+        self::view()->registerTwigExtension(new CriticalCssExtension($this->pageCss(...)));
+        CraftVariables::add('criticalCss', fn(): CriticalCssVariable => new CriticalCssVariable($this->pageCss(...)));
+        CraftVariables::add('styleinliner', fn(): CriticalCssVariable => new CriticalCssVariable($this->pageCss(...)));
+
+        return true;
     }
 
     #[Override]
